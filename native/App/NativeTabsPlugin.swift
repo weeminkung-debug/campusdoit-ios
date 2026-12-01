@@ -11,16 +11,24 @@ public class NativeTabsPlugin: CAPPlugin, CAPBridgedPlugin, UITabBarDelegate {
     public let jsName = "NativeTabs"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "setActive", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setTabs", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "isAvailable", returnType: CAPPluginReturnPromise)
     ]
     private let tabBar = UITabBar()
-    private let tabs: [(key: String, title: String, symbol: String)] = [
-        ("cat",   "카테고리", "square.grid.2x2"),
-        ("score", "점수진단", "doc.text"),
-        ("home",  "홈",     "house"),
-        ("sched", "일정",   "calendar"),
-        ("my",    "MY",    "person")
+    /// 하단 탭 1번(W 11-30 22:28 · 5번방 12-01 #26) 기본값. 웹이 setTabs(스펙 claude/스펙_하단탭_값_3번방.md)로 값을 주면 그 값으로 다시 그림(셸 재심사 없이 웹 배포만으로 탭 모양 변경)
+    private struct Tab { var key: String; var title: String; var symbol: String; var img: UIImage?; var imgOn: UIImage?; var color: UIColor? }
+    private var tabs: [Tab] = [
+        Tab(key: "home",  title: "홈",      symbol: "house",           img: nil, imgOn: nil, color: nil),
+        Tab(key: "find",  title: "대학 찾기", symbol: "magnifyingglass", img: nil, imgOn: nil, color: nil),
+        Tab(key: "coord", title: "입시 코디", symbol: "bubble.left",     img: nil, imgOn: nil, color: nil),
+        Tab(key: "cal",   title: "일정",     symbol: "calendar",        img: nil, imgOn: nil, color: nil),
+        Tab(key: "my",    title: "MY",      symbol: "person",          img: nil, imgOn: nil, color: nil)
     ]
+    private var selColor = UIColor(red: 0x6A/255.0, green: 0x4B/255.0, blue: 0xE6/255.0, alpha: 1)   // 1번 고른 칸 보라
+    private var normColor = UIColor(red: 0x9A/255.0, green: 0xA2/255.0, blue: 0xB4/255.0, alpha: 1)
+    private var bgColor: UIColor? = nil
+    private var labelMode = "all"
+    private static let alias: [String: String] = ["score": "find", "sched": "cal"]   // 옛 웹 키
     private var installed = false
 
     public override func load() {
@@ -43,21 +51,8 @@ public class NativeTabsPlugin: CAPPlugin, CAPBridgedPlugin, UITabBarDelegate {
     private func installTabBar(vc: UIViewController, host: UIView) {
         installed = true
         tabBar.delegate = self
-        tabBar.items = tabs.enumerated().map { (i, t) in
-            let item = UITabBarItem(title: t.title, image: UIImage(systemName: t.symbol), selectedImage: UIImage(systemName: t.symbol + ".fill") ?? UIImage(systemName: t.symbol))
-            item.tag = i
-            return item
-        }
-        // 결함② 정정(5번방 확정: 반투명 글라스 유지): 시스템 머티리얼 블러 + 톤 오버레이(다크 검정 α0.55 / 라이트 흰 α0.55)로
-        // 뒤 콘텐츠 샘플링 영향을 균일화, standard = scrollEdge 동일 고정, 탭바 스타일은 시스템 트레이트에만 명시 종속
-        // 5번방 확정(09.21): 시스템 UITabBar 기본 글라스 그대로(오버레이·백드롭 없음), 활성 코발트만 지정
-        let ap = UITabBarAppearance()
-        ap.configureWithDefaultBackground()
-        let cobalt = UIColor(red: 0.169, green: 0.357, blue: 0.769, alpha: 1)
-        ap.stackedLayoutAppearance.selected.iconColor = cobalt
-        ap.stackedLayoutAppearance.selected.titleTextAttributes = [.foregroundColor: cobalt]
-        tabBar.standardAppearance = ap
-        if #available(iOS 15.0, *) { tabBar.scrollEdgeAppearance = ap }
+        applyTabs(selectKey: "home")
+
         tabBar.overrideUserInterfaceStyle = .unspecified   // 시스템 라이트/다크 자동 추종(스모크 실측: 설치 시점 트레이트 고정 시 다크 미반영)
         // 결함① 정정: 스플래시(SplashScreen 플러그인, 1.2s) 위에 탭바가 겹침 → 웹 첫 로드 완료 + 스플래시 종료 이후 표시
         tabBar.isHidden = true
@@ -68,7 +63,6 @@ public class NativeTabsPlugin: CAPPlugin, CAPBridgedPlugin, UITabBarDelegate {
         tabBar.autoresizingMask = [.flexibleWidth, .flexibleTopMargin]
         host.addSubview(tabBar)
         host.bringSubviewToFront(tabBar)
-        tabBar.selectedItem = tabBar.items?[2]
         tabBar.setNeedsLayout(); tabBar.layoutIfNeeded()
         pollDom(); scheduleReveal()
         // 웹 하단 여백: 탭바 본체 49pt를 세이프에어리어에 가산 → env(safe-area-inset-bottom) (5번방 09.21: 앱 라이트 전용 선언, 시스템 글라스 그대로)
@@ -162,8 +156,86 @@ public class NativeTabsPlugin: CAPPlugin, CAPBridgedPlugin, UITabBarDelegate {
         }
     }
 
+    private static func hex(_ v: String?) -> UIColor? {
+        guard var h = v?.trimmingCharacters(in: .whitespaces), h.hasPrefix("#") else { return nil }
+        h.removeFirst(); guard h.count == 6, let n = UInt32(h, radix: 16) else { return nil }
+        return UIColor(red: CGFloat((n >> 16) & 0xFF)/255, green: CGFloat((n >> 8) & 0xFF)/255, blue: CGFloat(n & 0xFF)/255, alpha: 1)
+    }
+    /// 그림 = data:image/png;base64,… (웹이 3배로 그려 넘김) 또는 https 주소(받을 때까지 기본 그림). 원본 색 그대로
+    private static func image(_ v: String?, done: @escaping (UIImage?) -> Void) {
+        guard let s = v, !s.isEmpty else { done(nil); return }
+        if s.hasPrefix("data:"), let c = s.firstIndex(of: ",") {
+            let d = Data(base64Encoded: String(s[s.index(after: c)...]), options: .ignoreUnknownCharacters)
+            done(d.flatMap { UIImage(data: $0, scale: 3) }?.withRenderingMode(.alwaysOriginal)); return
+        }
+        guard s.hasPrefix("https://"), let u = URL(string: s) else { done(nil); return }
+        URLSession.shared.dataTask(with: u) { d, _, _ in
+            let im = d.flatMap { UIImage(data: $0, scale: 3) }?.withRenderingMode(.alwaysOriginal)
+            DispatchQueue.main.async { done(im) }
+        }.resume()
+    }
+    private func keyIndex(_ key: String) -> Int? {
+        let k = NativeTabsPlugin.alias[key] ?? key
+        return tabs.firstIndex(where: { $0.key == k })
+    }
+    private func applyTabs(selectKey: String?) {
+        let cur = selectKey ?? (tabBar.selectedItem.map { tabs.indices.contains($0.tag) ? tabs[$0.tag].key : "home" } ?? "home")
+        tabBar.items = tabs.enumerated().map { (i, t) in
+            let off = t.img ?? UIImage(systemName: t.symbol)
+            let on = t.imgOn ?? UIImage(systemName: t.symbol + ".fill") ?? UIImage(systemName: t.symbol)
+            let item = UITabBarItem(title: labelMode == "none" ? nil : t.title, image: off, selectedImage: on)
+            item.tag = i
+            return item
+        }
+        let ap = UITabBarAppearance()
+        ap.configureWithDefaultBackground()
+        if let bg = bgColor { ap.backgroundColor = bg }   // iOS 26 이상은 시스템 유리라 덜 보일 수 있음
+        for la in [ap.stackedLayoutAppearance, ap.inlineLayoutAppearance, ap.compactInlineLayoutAppearance] {
+            la.normal.iconColor = normColor
+            la.normal.titleTextAttributes = [.foregroundColor: normColor, .font: UIFont.systemFont(ofSize: 10, weight: .bold)]
+            la.selected.iconColor = selColor
+            la.selected.titleTextAttributes = [.foregroundColor: selColor, .font: UIFont.systemFont(ofSize: 10, weight: .bold)]
+        }
+        tabBar.standardAppearance = ap
+        if #available(iOS 15.0, *) { tabBar.scrollEdgeAppearance = ap }
+        if let i = keyIndex(cur) { tabBar.selectedItem = tabBar.items?[i] } else { tabBar.selectedItem = tabBar.items?.first }
+    }
+
+    // 웹 → 탭 값(스펙 v1). 값이 없거나 틀린 칸은 기본값
+    @objc func setTabs(_ call: CAPPluginCall) {
+        let arr = call.getArray("tabs", JSObject.self) ?? []
+        let sel = NativeTabsPlugin.hex(call.getString("selColor")), col = NativeTabsPlugin.hex(call.getString("color")), bg = NativeTabsPlugin.hex(call.getString("bg"))
+        let label = call.getString("label") ?? "all", active = call.getString("active")
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            var next: [Tab] = []
+            for o in arr {
+                guard let key = o["key"] as? String, !key.isEmpty else { continue }
+                let base = self.tabs.first(where: { $0.key == key })
+                next.append(Tab(key: key, title: (o["title"] as? String) ?? base?.title ?? key, symbol: (o["ios"] as? String) ?? base?.symbol ?? "circle", img: nil, imgOn: nil, color: NativeTabsPlugin.hex(o["color"] as? String)))
+            }
+            if next.count >= 2 && next.count <= 5 { self.tabs = next }
+            if let c = sel { self.selColor = c }; if let c = col { self.normColor = c }
+            self.bgColor = bg; self.labelMode = label
+            if self.installed { self.applyTabs(selectKey: active) }
+            // 그림은 받는 대로 바꿔 끼움
+            for o in arr {
+                guard let key = o["key"] as? String else { continue }
+                NativeTabsPlugin.image(o["img"] as? String) { im in
+                    guard let im = im, let i = self.tabs.firstIndex(where: { $0.key == key }) else { return }
+                    self.tabs[i].img = im; if self.installed { self.applyTabs(selectKey: nil) }
+                }
+                NativeTabsPlugin.image(o["imgOn"] as? String) { im in
+                    guard let im = im, let i = self.tabs.firstIndex(where: { $0.key == key }) else { return }
+                    self.tabs[i].imgOn = im; if self.installed { self.applyTabs(selectKey: nil) }
+                }
+            }
+        }
+        call.resolve()
+    }
+
     private func select(_ key: String) {
-        guard let i = tabs.firstIndex(where: { $0.key == key }) else { return }
+        guard let i = keyIndex(key) else { return }
         tabBar.superview?.bringSubviewToFront(tabBar)
         tabBar.selectedItem = tabBar.items?[i]
         bridge?.webView?.evaluateJavaScript("window.__nativeTab && window.__nativeTab('\(key)')", completionHandler: nil)
@@ -171,6 +243,7 @@ public class NativeTabsPlugin: CAPPlugin, CAPBridgedPlugin, UITabBarDelegate {
 
     // 탭 선택 → 웹 라우트
     public func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
+        guard tabs.indices.contains(item.tag) else { return }
         let key = tabs[item.tag].key
         bridge?.webView?.evaluateJavaScript("window.__nativeTab && window.__nativeTab('\(key)')", completionHandler: nil)
     }
@@ -179,7 +252,7 @@ public class NativeTabsPlugin: CAPPlugin, CAPBridgedPlugin, UITabBarDelegate {
     @objc func setActive(_ call: CAPPluginCall) {
         let key = call.getString("key") ?? "home"
         DispatchQueue.main.async { [weak self] in
-            guard let self = self, let i = self.tabs.firstIndex(where: { $0.key == key }) else { return }
+            guard let self = self, let i = self.keyIndex(key) else { return }
             self.tabBar.selectedItem = self.tabBar.items?[i]
         }
         call.resolve()

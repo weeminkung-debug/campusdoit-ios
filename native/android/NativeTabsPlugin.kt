@@ -17,11 +17,17 @@ import android.os.Looper
 import org.json.JSONObject
 import java.io.File
 
-// 캠퍼스두잇 안드로이드 셸 — iOS NativeTabsPlugin과 동일 계약: 5탭(cat·score·home·sched·my), 웹 __nativeTab(key) 호출, setActive 동기, 라이트 전용
+// 캠퍼스두잇 안드로이드 셸 — iOS NativeTabsPlugin과 동일 계약: 하단 탭 1번(home·find·coord·cal·my) 기본값 + 웹 setTabs(스펙 v1)로 다시 그림, 웹 __nativeTab(key) 호출, setActive 동기, 라이트 전용
 @CapacitorPlugin(name = "NativeTabs")
 class NativeTabsPlugin : Plugin() {
-    private val keys = listOf("cat", "score", "home", "sched", "my")
-    private val titles = listOf("카테고리", "점수진단", "홈", "일정", "MY")
+    private var keys = mutableListOf("home", "find", "coord", "cal", "my")
+    private var titles = mutableListOf("홈", "대학 찾기", "입시 코디", "일정", "MY")
+    private var droids = mutableListOf("ic_tab_home", "ic_tab_find", "ic_tab_coord", "ic_tab_cal", "ic_tab_my")
+    private var imgs = mutableMapOf<String, android.graphics.drawable.Drawable>()
+    private var imgsOn = mutableMapOf<String, android.graphics.drawable.Drawable>()
+    private var selColor = Color.parseColor("#6A4BE6"); private var normColor = Color.parseColor("#9AA2B4"); private var bgColor = Color.WHITE
+    private var labelMode = "all"
+    private val alias = mapOf("score" to "find", "sched" to "cal")   // 옛 웹 키
     private var nav: BottomNavigationView? = null
     private val h = Handler(Looper.getMainLooper())
     private var t0 = System.currentTimeMillis()
@@ -40,18 +46,12 @@ class NativeTabsPlugin : Plugin() {
         val root = act.findViewById<ViewGroup>(android.R.id.content) ?: return
         val themed = ContextThemeWrapper(act, com.google.android.material.R.style.Theme_MaterialComponents_DayNight_NoActionBar)
         val v = BottomNavigationView(themed)
-        v.setBackgroundColor(Color.WHITE)
-        val cobalt = Color.parseColor("#2B5BC4"); val gray = Color.parseColor("#8B8983")
-        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
-        v.itemIconTintList = ColorStateList(states, intArrayOf(cobalt, gray)); v.itemTextColor = ColorStateList(states, intArrayOf(cobalt, gray))
-        v.labelVisibilityMode = BottomNavigationView.LABEL_VISIBILITY_LABELED
-        val icons = listOf(R.drawable.ic_tab_cat, R.drawable.ic_tab_score, R.drawable.ic_tab_home, R.drawable.ic_tab_sched, R.drawable.ic_tab_my)
-        keys.forEachIndexed { i, _ -> v.menu.add(0, i, i, titles[i]).setIcon(icons[i]) }
-        v.selectedItemId = 2
-        v.setOnItemSelectedListener { item -> if (!programmatic) select(keys[item.itemId]); true }   // 웹이 탭 표시만 바꿀 때(setActive)는 화면 이동을 다시 부르지 않음
+        nav = v
+        apply("home")
+        v.setOnItemSelectedListener { item -> if (!programmatic && item.itemId in keys.indices) select(keys[item.itemId]); true }   // 웹이 탭 표시만 바꿀 때(setActive)는 화면 이동을 다시 부르지 않음
         val lp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)); lp.gravity = Gravity.BOTTOM
         v.visibility = android.view.View.INVISIBLE
-        root.addView(v, lp); nav = v
+        root.addView(v, lp)
         pollDom(0)
     }
     private fun pollDom(n: Int) {
@@ -61,9 +61,72 @@ class NativeTabsPlugin : Plugin() {
             else h.postDelayed({ pollDom(n + 1) }, 100)
         }
     }
+    // 탭 다시 그리기: 그림(img/imgOn)이 있으면 원본 색 그대로(고른 칸 = imgOn), 없으면 기본 그림 + 색
+    private fun apply(activeKey: String?) {
+        val v = nav ?: return; val act = activity ?: return
+        val cur = activeKey ?: keys.getOrNull(v.selectedItemId) ?: "home"
+        programmatic = true
+        try {
+            v.menu.clear()
+            val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+            val allImg = keys.all { imgs.containsKey(it) && imgsOn.containsKey(it) }
+            v.itemIconTintList = if (allImg) null else ColorStateList(states, intArrayOf(selColor, normColor))
+            v.itemTextColor = ColorStateList(states, intArrayOf(selColor, normColor))
+            v.setBackgroundColor(bgColor)
+            v.labelVisibilityMode = when (labelMode) { "none" -> BottomNavigationView.LABEL_VISIBILITY_UNLABELED; "selected" -> BottomNavigationView.LABEL_VISIBILITY_SELECTED; else -> BottomNavigationView.LABEL_VISIBILITY_LABELED }
+            keys.forEachIndexed { i, k ->
+                val it2 = v.menu.add(0, i, i, titles[i])
+                val off = imgs[k]; val on = imgsOn[k]
+                if (allImg && off != null && on != null) {
+                    val sl = android.graphics.drawable.StateListDrawable()
+                    sl.addState(intArrayOf(android.R.attr.state_checked), on); sl.addState(intArrayOf(), off)
+                    it2.icon = sl
+                } else {
+                    val id = act.resources.getIdentifier(droids.getOrNull(i) ?: "", "drawable", act.packageName)
+                    if (id != 0) it2.setIcon(id)
+                }
+            }
+            v.itemIconSize = if (allImg) dp(32) else dp(24)   // 그림에 빛 자리가 있어 조금 크게
+            val i = keys.indexOf(alias[cur] ?: cur); v.selectedItemId = if (i >= 0) i else 0
+        } finally { programmatic = false }
+    }
+    private fun hex(s: String?): Int? = try { if (s != null && s.startsWith("#") && s.length == 7) Color.parseColor(s) else null } catch (e: Exception) { null }
+    // 그림 = data:image/png;base64,… 또는 https 주소. 3배 그림 → 밀도에 맞춰 줄임
+    private fun loadImg(src: String?, cb: (android.graphics.drawable.Drawable?) -> Unit) {
+        val act = activity ?: return cb(null)
+        if (src.isNullOrEmpty()) return cb(null)
+        Thread {
+            val bytes = try {
+                if (src.startsWith("data:")) android.util.Base64.decode(src.substringAfter(","), android.util.Base64.DEFAULT)
+                else if (src.startsWith("https://")) java.net.URL(src).openStream().use { it.readBytes() } else null
+            } catch (e: Exception) { null }
+            val bm = bytes?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) }
+            val d = bm?.let { it.density = android.util.DisplayMetrics.DENSITY_XXHIGH; android.graphics.drawable.BitmapDrawable(act.resources, it) }   // 웹이 3배로 그림
+            h.post { cb(d) }
+        }.start()
+    }
+    @PluginMethod fun setTabs(call: PluginCall) {
+        val arr = call.getArray("tabs")
+        val nk = mutableListOf<String>(); val nt = mutableListOf<String>(); val nd = mutableListOf<String>()
+        val srcs = mutableListOf<Triple<String, String?, String?>>()
+        try { if (arr != null) for (i in 0 until arr.length()) { val o = arr.getJSONObject(i); val k = o.optString("key", ""); if (k.isEmpty()) continue
+            nk.add(k); nt.add(o.optString("title", k)); nd.add(o.optString("android", "ic_tab_$k")); srcs.add(Triple(k, o.optString("img", ""), o.optString("imgOn", ""))) } } catch (e: Exception) {}
+        val sel = hex(call.getString("selColor")); val col = hex(call.getString("color")); val bg = hex(call.getString("bg"))
+        val label = call.getString("label") ?: "all"; val active = call.getString("active")
+        h.post {
+            if (nk.size in 2..5) { keys = nk; titles = nt; droids = nd; imgs.clear(); imgsOn.clear() }
+            sel?.let { selColor = it }; col?.let { normColor = it }; bg?.let { bgColor = it }; labelMode = label
+            apply(active)
+            srcs.forEach { (k, a, b) ->
+                loadImg(a) { d -> if (d != null) { imgs[k] = d; apply(null) } }
+                loadImg(b) { d -> if (d != null) { imgsOn[k] = d; apply(null) } }
+            }
+        }
+        call.resolve()
+    }
     private fun dp(v: Int): Int = (v * (activity?.resources?.displayMetrics?.density ?: 3f)).toInt()
     private fun select(key: String) { bridge?.webView?.evaluateJavascript("window.__nativeTab && window.__nativeTab('$key')", null) }
-    @PluginMethod fun setActive(call: PluginCall) { val k = call.getString("key") ?: ""; val i = keys.indexOf(k); h.post { val n = nav; if (i >= 0 && n != null && n.selectedItemId != i) { programmatic = true; try { n.selectedItemId = i } finally { programmatic = false } } }; call.resolve() }
+    @PluginMethod fun setActive(call: PluginCall) { val k0 = call.getString("key") ?: ""; val k = alias[k0] ?: k0; val i = keys.indexOf(k); h.post { val n = nav; if (i >= 0 && n != null && n.selectedItemId != i) { programmatic = true; try { n.selectedItemId = i } finally { programmatic = false } } }; call.resolve() }
     @PluginMethod fun isAvailable(call: PluginCall) { call.resolve(JSObject().put("available", true)) }
 
     // 5번방 #136: 고정 시각 대신 '화면 준비됨'을 기다린 뒤 시험(느린 에뮬에서 2.5초에 탭을 눌러 놓쳐 MY=homeView, 9초에 화면이 덜 떠 기록이 비던 문제)
