@@ -107,7 +107,7 @@ public class NativeTabsPlugin: CAPPlugin, CAPBridgedPlugin, UITabBarDelegate {
             if key == "home" {
                 [2.0, 8.0].forEach { d in
                     DispatchQueue.main.asyncAfter(deadline: .now() + d) { [weak self] in
-                        let js = "(function(){try{var q=function(s){var e=document.querySelector(s);return e?Math.round(e.getBoundingClientRect().top+window.scrollY):null};var bn=document.getElementById('homeBn');window.__layout=window.__layout||{};window.__layout[String(\(Int(d)))]={job:q('.job-sec'),cards:q('.home-cards'),bnH:bn?Math.round(bn.getBoundingClientRect().height):null,slides:document.querySelectorAll('#hbnTrack .hbn-s').length};}catch(e){}return 1;})()"
+                        let js = "(function(){try{var q=function(s){var e=document.querySelector(s);return e?Math.round(e.getBoundingClientRect().top+window.scrollY):null};var bn=document.getElementById('homeBn');window.__layout=window.__layout||{};window.__layout[String(\(Int(d)))]={job:q('.nh-feat'),cards:q('.nh-glb'),bnH:bn?Math.round(bn.getBoundingClientRect().height):null,slides:document.querySelectorAll('#hbnTrack .hbn-s').length};}catch(e){}return 1;})()"
                         self?.bridge?.webView?.evaluateJavaScript(js, completionHandler: nil)
                     }
                 }
