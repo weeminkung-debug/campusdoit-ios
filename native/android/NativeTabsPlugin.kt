@@ -28,6 +28,7 @@ class NativeTabsPlugin : Plugin() {
     private var selColor = Color.parseColor("#6A4BE6"); private var normColor = Color.parseColor("#9AA2B4"); private var bgColor = Color.WHITE
     private var labelMode = "all"
     private val alias = mapOf("score" to "find", "sched" to "cal")   // 옛 웹 키
+    private val defTitle = mapOf("home" to "홈", "find" to "대학 찾기", "coord" to "입시 코디", "cal" to "일정", "my" to "MY")
     private var nav: BottomNavigationView? = null
     private val h = Handler(Looper.getMainLooper())
     private var t0 = System.currentTimeMillis()
@@ -110,7 +111,7 @@ class NativeTabsPlugin : Plugin() {
         val nk = mutableListOf<String>(); val nt = mutableListOf<String>(); val nd = mutableListOf<String>()
         val srcs = mutableListOf<Triple<String, String?, String?>>()
         try { if (arr != null) for (i in 0 until arr.length()) { val o = arr.getJSONObject(i); val k = o.optString("key", ""); if (k.isEmpty()) continue
-            nk.add(k); nt.add(o.optString("title", k)); nd.add(o.optString("android", "ic_tab_$k")); srcs.add(Triple(k, o.optString("img", ""), o.optString("imgOn", ""))) } } catch (e: Exception) {}
+            nk.add(k); val tt = o.optString("title", "").trim(); nt.add(if (tt.isNotEmpty()) tt else (defTitle[k] ?: titles.getOrNull(keys.indexOf(k)) ?: k));   // 검5-15: 빈 이름이면 기본 이름 nd.add(o.optString("android", "ic_tab_$k")); srcs.add(Triple(k, o.optString("img", ""), o.optString("imgOn", ""))) } } catch (e: Exception) {}
         val sel = hex(call.getString("selColor")); val col = hex(call.getString("color")); val bg = hex(call.getString("bg"))
         val label = call.getString("label") ?: "all"; val active = call.getString("active")
         h.post {

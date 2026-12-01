@@ -29,6 +29,7 @@ public class NativeTabsPlugin: CAPPlugin, CAPBridgedPlugin, UITabBarDelegate {
     private var bgColor: UIColor? = nil
     private var labelMode = "all"
     private static let alias: [String: String] = ["score": "find", "sched": "cal"]   // 옛 웹 키
+    private static let defTitle: [String: String] = ["home": "홈", "find": "대학 찾기", "coord": "입시 코디", "cal": "일정", "my": "MY"]
     private var installed = false
 
     public override func load() {
@@ -212,7 +213,8 @@ public class NativeTabsPlugin: CAPPlugin, CAPBridgedPlugin, UITabBarDelegate {
             for o in arr {
                 guard let key = o["key"] as? String, !key.isEmpty else { continue }
                 let base = self.tabs.first(where: { $0.key == key })
-                next.append(Tab(key: key, title: (o["title"] as? String) ?? base?.title ?? key, symbol: (o["ios"] as? String) ?? base?.symbol ?? "circle", img: nil, imgOn: nil, color: NativeTabsPlugin.hex(o["color"] as? String)))
+                let tt = (o["title"] as? String)?.trimmingCharacters(in: .whitespaces) ?? ""   // 검5-15: 빈 이름이면 기본 이름
+                next.append(Tab(key: key, title: tt.isEmpty ? (base?.title ?? NativeTabsPlugin.defTitle[key] ?? key) : tt, symbol: (o["ios"] as? String) ?? base?.symbol ?? "circle", img: nil, imgOn: nil, color: NativeTabsPlugin.hex(o["color"] as? String)))
             }
             if next.count >= 2 && next.count <= 5 { self.tabs = next }
             if let c = sel { self.selColor = c }; if let c = col { self.normColor = c }

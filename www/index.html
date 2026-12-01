@@ -8928,7 +8928,7 @@ function setNavActive(key){
 /* ── iOS 네이티브 탭바 셸(5번방 확정 A, 09.16): iOS 앱에서만 웹 하단 탭 숨김·라우트 브리지. 안드로이드·웹은 현행 ── */
 function _nvSetTabs(){ try{ if(!_isNativeTabs()) return; var _NT=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.NativeTabs; if(!(_NT&&_NT.setTabs)) return; var on=document.querySelector(".bottom-nav .bnav-item.on"), ak=on?({match:"find",sched:"cal"}[on.dataset.nav]||on.dataset.nav):"home";
   var T=[["home","nav.home","house","ic_tab_home"],["find","nav.match","magnifyingglass","ic_tab_find"],["coord","nav.coord","bubble.left","ic_tab_coord"],["cal","nav.sched","calendar","ic_tab_cal"],["my","nav.my","person","ic_tab_my"]];
-  _NT.setTabs({v:1,tabs:T.map(function(x){ var im=_nvTabImg(x[0]); return {key:x[0],title:t(x[1]),ios:x[2],android:x[3],img:im.o,imgOn:im.f}; }),selColor:"#6A4BE6",color:"#9AA2B4",bg:"#FFFFFF",label:"all",indicator:{on:false},active:ak}); }catch(e){} }   /* 하단 탭 1번 값(claude/스펙_하단탭_값_3번방.md) — 셸은 그리기만 */
+  _NT.setTabs({v:1,tabs:T.map(function(x){ var im=_nvTabImg(x[0]); var tl=t(x[1]); return {key:x[0],title:(tl&&tl!==x[1])?tl:undefined,ios:x[2],android:x[3],img:im.o,imgOn:im.f}; }),selColor:"#6A4BE6",color:"#9AA2B4",bg:"#FFFFFF",label:"all",indicator:{on:false},active:ak}); }catch(e){} }   /* 하단 탭 1번 값(claude/스펙_하단탭_값_3번방.md) — 셸은 그리기만 */
 /* 탭 그림 = 웹이 그려 넘김(data:image/png, 3배). 안 고른 칸 = 선 아이콘 회색, 고른 칸 = 채운 아이콘 보라 + 빛. 그림 파일을 따로 두지 않아 탭 모양을 웹 배포만으로 바꿈 */
 var NVTAB_P={home:{o:[["M4 10.6 12 4l8 6.6V19a1.6 1.6 0 0 1-1.6 1.6H15v-5.2H9v5.2H5.6A1.6 1.6 0 0 1 4 19z",2]],f:[["M3.6 10.4L12 3.6l8.4 6.8v9.1c0 .8-.7 1.5-1.5 1.5h-4.4v-5.5h-5v5.5H5.1c-.8 0-1.5-.7-1.5-1.5z"]]},
  find:{o:[["M16.8 10.5a6.3 6.3 0 1 1-12.6 0a6.3 6.3 0 1 1 12.6 0z",2.1],["M15.3 15.3 20 20",2.4]],f:[["M10.5 2.8a7.7 7.7 0 110 15.4 7.7 7.7 0 010-15.4zm0 3.2a4.5 4.5 0 100 9 4.5 4.5 0 000-9z",0,1],["M15.4 17.6l2.2-2.2 3.3 3.3a1.55 1.55 0 01-2.2 2.2z"]]},
@@ -9025,6 +9025,7 @@ function applyCfg(){ const c=cfg(); _imodeLayoutSync();
 /* ===== i18n 엔진 (auto-detect + 수동토글 + 즉시 재렌더, ko 폴백) ===== */
 function detectLang(){ try{ return (navigator.language||"").toLowerCase().startsWith("en")?"en":"ko"; }catch(e){ return "ko"; } }
 function applyI18n(){
+  try{ _nvSetTabs(); }catch(e){}   /* 검5-15: 글자 사전을 받은 뒤 탭 이름을 다시 넘김 */
   try{ if(typeof renderSr==="function") renderSr(); }catch(e){}
   try{ if(typeof renderCk==="function"&&document.getElementById("coordDash").style.display!=="none"){ renderCk(); renderCoordDashProfile(); } if(typeof renderCoordForm==="function"&&typeof CQ!=="undefined"&&CQ&&document.getElementById("coordForm").style.display!=="none") renderCoordForm(); }catch(e){}   /* [b592q] */   /* [b592n] {n} 치환 문구 다시 그림 */
   document.querySelectorAll("[data-i18n]").forEach(el=>{ const v=t(el.getAttribute("data-i18n")); if(v) el.textContent=v; });
