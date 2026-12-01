@@ -111,7 +111,7 @@ class NativeTabsPlugin : Plugin() {
         val nk = mutableListOf<String>(); val nt = mutableListOf<String>(); val nd = mutableListOf<String>()
         val srcs = mutableListOf<Triple<String, String?, String?>>()
         try { if (arr != null) for (i in 0 until arr.length()) { val o = arr.getJSONObject(i); val k = o.optString("key", ""); if (k.isEmpty()) continue
-            nk.add(k); val tt = o.optString("title", "").trim(); nt.add(if (tt.isNotEmpty()) tt else (defTitle[k] ?: titles.getOrNull(keys.indexOf(k)) ?: k));   // 검5-15: 빈 이름이면 기본 이름 nd.add(o.optString("android", "ic_tab_$k")); srcs.add(Triple(k, o.optString("img", ""), o.optString("imgOn", ""))) } } catch (e: Exception) {}
+            nk.add(k); val tt = o.optString("title", "").trim(); nt.add(if (tt.isNotEmpty()) tt else (defTitle[k] ?: titles.getOrNull(keys.indexOf(k)) ?: k)); nd.add(o.optString("android", "ic_tab_$k")); srcs.add(Triple(k, o.optString("img", ""), o.optString("imgOn", ""))) } } catch (e: Exception) {}  // 검5-15: 빈 이름이면 기본 이름
         val sel = hex(call.getString("selColor")); val col = hex(call.getString("color")); val bg = hex(call.getString("bg"))
         val label = call.getString("label") ?: "all"; val active = call.getString("active")
         h.post {
