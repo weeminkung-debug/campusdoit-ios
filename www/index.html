@@ -3357,6 +3357,8 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
 </style>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <style id="nvCss">
+:where(.nvh,.nva,.nvs-wrap,#postView,#myView,.nvf,.twsheet,.nvm,#accountView,#feeView.fvz,.jlz,.nvf-res,.nvs-pg,#blocksView.nvkz,#termsView.nvtm,#boardView,#aboutView.nvab,#postWriteView,#privacyView,.ns-gs,.nf-fds,#ttView,#menuView,#noticeView,#loginView,#signupView,#findIdView,#findPwView) :not(.\9){box-sizing:border-box;margin:0;padding:0}
+
 /* [nv 2026-11-28] 새 디자인: 로그인·회원가입 (W 확정 시안 — 시제품 91판) */
 @font-face{font-family:CDSans;font-weight:100 900;font-display:swap;src:url("pretendard_kr.woff2?v=1") format("woff2")}   /* Pretendard(SIL OFL) 한글 2,350자+영문 부분집합 — 이름은 OFL 예약 이름 조항 때문에 바꿈. 라이선스 = pretendard_LICENSE.txt */
 body.nv-bg{background:linear-gradient(#E6DFFF 0,#F0ECFF 260px,#F3F6F8 560px) no-repeat #F3F6F8;}#loginView,#signupView,#findIdView,#findPwView,#accountView{--nvp:#7A5AF0;--nvk:#1F2A44;--nvk2:#58627A;font-family:CDSans,Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;}#loginView .nva-t,#signupView .nva-t,#findIdView .nva-t,#findPwView .nva-t{margin:0 0 12px!important;font-size:25px;font-weight:800;letter-spacing:-.04em;line-height:1.4;color:var(--nvk);}#loginView .home-back.back-icon,#signupView .home-back.back-icon,#findIdView .home-back.back-icon,#findPwView .home-back.back-icon{float:none!important;display:flex!important;margin:0 0 2px -8px!important;}
@@ -4276,8 +4278,7 @@ html.nvin nav#bottomNav.bottom-nav.nvtab{display:none!important}   /* PC 웹 = �
 #hbnTrack:empty{aspect-ratio:2.7/1}
 .nh-wk{min-height:62px}
 .nvh .nh-wkc p#nhWkLine:empty{display:block}
-#nhWkLine{height:26px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.nvh .nh-eb{display:block;height:23px;line-height:23px}
+#nhWkLine{height:22px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .nvh .nh-big b{height:calc(23px*1.36*2)}
 .nvh .nh-big small{height:19px;line-height:19px}
 .nvh .nh-rows a{height:57px;box-sizing:border-box}
@@ -4288,6 +4289,29 @@ html.nvin nav#bottomNav.bottom-nav.nvtab{display:none!important}   /* PC 웹 = �
 .nvh .nh-big b{min-height:calc(23px*1.36*2)}
 .nvh .nh-rows a.nh-ph{visibility:hidden}
 .nvh .nh-big.nh-b0 b{font-size:15px;color:var(--ink3);display:flex;align-items:center}
+
+/* ══ 8번방 정렬 견줌(3번방 #204 ①): 옮긴 화면의 바탕 글자 값 = 시제품 body와 같게 ══ */
+html body :where(.nvh,.nva,.nvs-wrap,#postView,#myView,.nvf,.twsheet,.nvm,#accountView,#feeView.fvz,.jlz,.nvf-res,.nvs-pg,#blocksView.nvkz,#termsView.nvtm,#boardView,#aboutView.nvab,#postWriteView,#privacyView,.ns-gs,.nf-fds,#ttView,#menuView,#noticeView,#loginView,#signupView,#findIdView,#findPwView){line-height:1.35;letter-spacing:-.025em;text-align:start}
+:where(.nvh,.nva,.nvs-wrap,#postView,#myView,.nvf,.twsheet,.nvm,#accountView,#feeView.fvz,.jlz,.nvf-res,.nvs-pg,#blocksView.nvkz,#termsView.nvtm,#boardView,#aboutView.nvab,#postWriteView,#privacyView,.ns-gs,.nf-fds,#ttView,#menuView,#noticeView,#loginView,#signupView,#findIdView,#findPwView) :is(button,input,select,textarea,span,div,p,li,a,label){line-height:inherit;letter-spacing:inherit}
+@media (max-width:899px){ #homeView>*{margin-left:-4px;margin-right:-4px;width:auto;max-width:none} }   /* 시제품 화면 옆 여백 16(정본 body 20) */
+@media (max-width:899px){ #menuView .nvmn{margin-left:-16px;margin-right:-16px} #menuView .nvmn .mn-f{margin-left:4px}  #noticeView.nvs-pg,#termsView.nvtm,#privacyView.nvtm,#privacyView.nvpv,#aboutView.nvab,#blocksView.nvkz,#ttView{margin-left:-16px;margin-right:-16px} #nvMy.nvm{margin-left:-4px;margin-right:-4px} #appView.nf-on{margin-left:-4px;margin-right:-4px} .nva{margin-left:-4px;margin-right:-4px} }   /* 시제품 메뉴 글자 시작 20(정본 36) */
+#termsView.nvtm .legal-body,#privacyView.nvtm .legal-body,#aboutView.nvab .legal-body{line-height:1.35} #termsView.nvtm .legal-body p,#privacyView.nvtm .legal-body p,#privacyView.nvtm .legal-body li,#termsView.nvtm .legal-body li{line-height:1.7}   /* 시제품: 제목·목차 1.35, 본문 1.7 */
+#termsView .tzb>span,#privacyView .tzb>span{display:inline-flex;gap:8px;align-items:baseline}   /* 시제품 목차 줄 flex gap 8 */
+.nva-fd .nva-f{height:52px;margin-top:0} .nva-fd .nva-n + .nva-f,.nva-fd .nva-n + select + .nvdd,.nva-fd .nva-n + .nva-pw{margin-top:0}   /* 시제품 입력 칸 52·위 여백 0 */
+.nva-fd .nva-n{margin-top:26px} .nva-fd .nva-n + select + .nvdd{margin-top:6px} .nva-fd .nva-b{margin-top:18px} .nva-fd .nva-l{margin-top:4px}   /* 시제품 sj2·rcv 값 */
+.nva .nvdd-b:not(.on){color:#58627A}   /* 시제품 질문 선택 글자색 */
+#accountView .ac-rows.ac-card2{margin-left:0!important;margin-right:0!important} #accountView .ac-sec-h2{margin-left:4px!important;margin-right:4px!important} #accountView .ac-logout{margin-left:0!important;margin-right:0!important} #accountView .ac-sec-h2 ~ .ac-sec-h2{display:none} #accountView .ac-row .ac-tx{width:auto!important;min-width:0!important;padding:0!important} #accountView .ac-row-nav>:last-child{font-weight:700} #accountView .ac-rows.ac-card2{margin-bottom:12px!important} #accountView .ac-row-nav .ac-chev{font-weight:700!important} #accountView .ac-withdraw span{padding-top:0} #accountView .ac-withdraw{margin-top:14px!important}   /* 시제품 계정 관리 카드 20~370 · 묶음 이름 24 */
+#myView .sv-title{font-size:26px;color:#1F2A44} .nvm .nm-ver{padding-top:4px}   /* 시제품 MY 제목 26·잉크색, 로그아웃 줄 위 간격 */
+#boardView .board-sort{display:flex;justify-content:flex-end;margin-right:-16px} #boardView .board-sort .bsort+.bsort{margin-left:-32px!important} #boardView .board-sort .bsort.active{font-weight:800!important}   /* 시제품 정렬 글자 오른쪽 끝 370·글자 사이 11 (누르는 칸 44는 그대로) */
+html body #postWriteView .pwx input#pwTitle.ifield-in.pw-rect:not(.x1):not(.x2):not(.x3):not(.x4){font-size:18px!important;line-height:1.35!important}   /* 시제품 글쓰기 제목 18(16 이상이라 iOS 확대 없음) */
+#postWriteView .pwx #pwBody{height:267px} #postWriteView .pwx #pwSubmitBtn{margin-top:13px!important}   /* 시제품 제목~동의 359·동의~등록 52 */
+#feeView.fvz .pg-head{margin-left:-6px} #feeView.fvz .pg-title{font-size:15px!important;font-weight:800!important;color:#1F2A44!important;letter-spacing:inherit}   /* 시제품 뒤로 줄(pzbk) 글자 15·800 */
+#myView[data-nm] .nm-sub{gap:2px!important;margin:0 0 0 -6px!important;height:40px} #myView .nm-sub .nm-bk{width:22px;height:22px} #myView .nm-sub b{font-size:15px}   /* 시제품 뒤로 줄(pzbk) */
+#jlBox.jlz{padding-left:0!important;padding-right:0!important} #jlBox .jltb1{margin-top:5px}   /* 시제품 관심 목록 탭 20·머리줄 아래 간격 */
+html body #appView .nvf .nf-q input:not(.x1):not(.x2):not(.x3):not(.x4):not(.x5){font-size:20px!important} #appView .nvf .nf-fdo{font-size:14px;font-weight:800} #appView .nvf .nf-fdo *{font-weight:800}   /* 시제품 백분위 칸 20(16 이상) · 관심 분야 칸 14·800 */
+.nvs-wrap .zst{margin-top:0}   /* 시제품 우리 학교 칸 위 여백 0 */
+.nvs-wrap .zst .zwc .zwh b{font-size:16px} .nvs-wrap .zst .zwc:last-child:not(.open) .zwh{padding-bottom:16px} .nvs-wrap .zst .zwc.open .zwh{padding-bottom:12px} .nvs-wrap .zst .zwc:not(.open) .zwh img{height:30px} .nvs-wrap .zst .zwc.open .zwh img{height:44px} .nvs-wrap .zst .zwc.open .zwh b{font-size:19px}   /* 시제품 #dev .zst 규칙(접힌 마지막 칸 16) */
+.nvs-tt .ttzr input{padding:0 10px!important;border-radius:10px!important}   /* 시제품 시간표 고치기 칸(tez1) */
 </style>
 </head>
 <body class="home-mode">
@@ -11746,7 +11770,7 @@ body.aind-pc .aind-qr{display:flex}body.aind-pc .aind-get{display:inline-flex}bo
 })();
 </script>
 <script>/* 8번방 5번방 #27: 홈 칸 바로 그리기 — 큰 스크립트와 따로 둠(앱에서 큰 스크립트 위쪽 문장이 멈추면 이것까지 안 돌던 문제 #135) */
-try{ document.documentElement.setAttribute("data-nvinit","b594x"); }catch(e){}   /* 스모크 10 확인용: 이 판 웹이 돌았는지(화면 바깥 기록에서도 읽힘) */
+try{ document.documentElement.setAttribute("data-nvinit","b595b"); }catch(e){}   /* 스모크 10 확인용: 이 판 웹이 돌았는지(화면 바깥 기록에서도 읽힘) */
 (function(fn){ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",fn); else setTimeout(fn,0); })(function(){   /* load를 기다리지 않고 홈 칸을 바로 그림. 앱(iOS)에선 이 스크립트가 DOMContentLoaded 뒤에 돌아 그 경우 곧바로 부름(#134 스모크: 2초에 학교 칸 숨김·이야기 칸 0) */
   if(!I18N){ try{ I18N=JSON.parse((document.getElementById("i18nEmbed")||{}).textContent); }catch(e){} }   /* 글자 사전 = 들어 있는 사본으로 바로(받은 파일과 같은 글자) */
   try{ var pl=document.getElementById("popularList"); if(pl&&!pl.children.length) pl.innerHTML=nhPopFrame(""); }catch(e){}
