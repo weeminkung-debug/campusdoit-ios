@@ -11600,6 +11600,9 @@ if ("serviceWorker" in navigator) { try{ navigator.serviceWorker.register("/sw.j
   setInterval(_tb,500);
 })();
 window.addEventListener("load",function(){ setTimeout(function(){ if(shouldShowDisc()) showDiscModal(); syncLangSeg(); _todayData(); loadTodaySchedule(); loadHomeStories(); loadRecent(); try{loadPoll();}catch(e){} try{loadPopular();}catch(e){} }, 250); });
+
+/* 8번방 #27: 큰 스크립트를 다 읽은 즉시 홈 칸 그림(문서 끝까지 기다리지 않음) */
+try{ if(!window.__nvHomeInit){ window.__nvHomeInit=1; if(!I18N){ try{ I18N=JSON.parse((document.getElementById("i18nEmbed")||{}).textContent); }catch(e){} } var _pl=document.getElementById("popularList"); if(_pl&&!_pl.children.length) _pl.innerHTML=nhPopFrame(""); try{ var _s=nsGet(); NS.school=_s; nsPaint(); }catch(e){} try{ loadTodaySchedule(); }catch(e){} } }catch(e){}
 </script>
 <!-- [b592n] 생기부 PDF: 받는 방법 안내 -->
 <div class="sheet-ov sr-ov" id="srHowOv" onclick="if(event.target===this)srClose('srHowOv')">
@@ -11743,7 +11746,7 @@ body.aind-pc .aind-qr{display:flex}body.aind-pc .aind-get{display:inline-flex}bo
 })();
 </script>
 <script>/* 8번방 5번방 #27: 홈 칸 바로 그리기 — 큰 스크립트와 따로 둠(앱에서 큰 스크립트 위쪽 문장이 멈추면 이것까지 안 돌던 문제 #135) */
-try{ document.documentElement.setAttribute("data-nvinit","b594w"); }catch(e){}   /* 스모크 10 확인용: 이 판 웹이 돌았는지(화면 바깥 기록에서도 읽힘) */
+try{ document.documentElement.setAttribute("data-nvinit","b594x"); }catch(e){}   /* 스모크 10 확인용: 이 판 웹이 돌았는지(화면 바깥 기록에서도 읽힘) */
 (function(fn){ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",fn); else setTimeout(fn,0); })(function(){   /* load를 기다리지 않고 홈 칸을 바로 그림. 앱(iOS)에선 이 스크립트가 DOMContentLoaded 뒤에 돌아 그 경우 곧바로 부름(#134 스모크: 2초에 학교 칸 숨김·이야기 칸 0) */
   if(!I18N){ try{ I18N=JSON.parse((document.getElementById("i18nEmbed")||{}).textContent); }catch(e){} }   /* 글자 사전 = 들어 있는 사본으로 바로(받은 파일과 같은 글자) */
   try{ var pl=document.getElementById("popularList"); if(pl&&!pl.children.length) pl.innerHTML=nhPopFrame(""); }catch(e){}
