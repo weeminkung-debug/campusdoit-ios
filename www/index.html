@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<script>window.__nvErr=[];window.addEventListener("error",function(e){try{if(window.__nvErr.length<5)window.__nvErr.push(String(e.message||"").slice(0,120)+"@"+(e.lineno||0));}catch(x){}});</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>캠퍼스두잇 — 내 점수로 가는 대학, 진학 시뮬레이터</title>
@@ -8202,12 +8203,6 @@ window.feeCalcRender=function(){ var box=document.getElementById("feeCalc"); if(
 /* 8번방 5번방 #27: 홈 칸 높이 미리 잡기 */
 function nhPopPh(n){ var s=""; for(var i=0;i<n;i++) s+='<a class="nh-ph" aria-hidden="true" tabindex="-1"><b>&nbsp;</b><small>&nbsp;</small></a>'; return s; }
 function nhPopFrame(msg){ return '<div class="nh-big nh-b0"><b>'+(msg?_esc(msg):"&nbsp;")+'</b><small>&nbsp;</small></div><div class="nh-rows">'+nhPopPh(3)+'</div>'; }
-(function(fn){ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",fn); else setTimeout(fn,0); })(function(){   /* load를 기다리지 않고 홈 칸을 바로 그림. 앱(iOS)에선 이 스크립트가 DOMContentLoaded 뒤에 돌아 그 경우 곧바로 부름(#134 스모크: 2초에 학교 칸 숨김·이야기 칸 0) */
-  if(!I18N){ try{ I18N=JSON.parse((document.getElementById("i18nEmbed")||{}).textContent); }catch(e){} }   /* 글자 사전 = 들어 있는 사본으로 바로(받은 파일과 같은 글자) */
-  try{ var pl=document.getElementById("popularList"); if(pl&&!pl.children.length) pl.innerHTML=nhPopFrame(""); }catch(e){}
-  try{ var s=nsGet(); NS.school=s; if(s&&!NS.card){ var c=JSON.parse(localStorage.getItem("doit_ns_card")||"null"), k=s.code+"|"+nsYmd(); if(c&&c.k===k&&c.c){ NS.card=c.c; NS.cardFor=k; NS.cardAt=0; } } nsPaint(); nsLoad(false); }catch(e){}
-  try{ loadTodaySchedule(); }catch(e){} try{ hbnLoad(); }catch(e){} try{ loadPopular(); }catch(e){}
-});
 function closeMenuThen(fn){ try{ _menuReset(); document.body.classList.remove("menu-open"); var dm=document.getElementById("menuDim"); if(dm) dm.classList.remove("show"); }catch(e){} try{ fn(); }catch(e){} }
 function closeMenu(){ const mv=document.getElementById("menuView"), dm=document.getElementById("menuDim"); if(!mv||mv.style.display==="none") return;
   mv.classList.remove("slide-in"); if(dm) dm.classList.remove("show"); document.body.classList.remove("menu-open");
@@ -11746,6 +11741,14 @@ body.aind-pc .aind-qr{display:flex}body.aind-pc .aind-get{display:inline-flex}bo
   window.addEventListener("load",function(){ place(); setTimeout(place,600); });
   document.addEventListener("click",function(){ setTimeout(place,50); });
 })();
+</script>
+<script>/* 8번방 5번방 #27: 홈 칸 바로 그리기 — 큰 스크립트와 따로 둠(앱에서 큰 스크립트 위쪽 문장이 멈추면 이것까지 안 돌던 문제 #135) */
+(function(fn){ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",fn); else setTimeout(fn,0); })(function(){   /* load를 기다리지 않고 홈 칸을 바로 그림. 앱(iOS)에선 이 스크립트가 DOMContentLoaded 뒤에 돌아 그 경우 곧바로 부름(#134 스모크: 2초에 학교 칸 숨김·이야기 칸 0) */
+  if(!I18N){ try{ I18N=JSON.parse((document.getElementById("i18nEmbed")||{}).textContent); }catch(e){} }   /* 글자 사전 = 들어 있는 사본으로 바로(받은 파일과 같은 글자) */
+  try{ var pl=document.getElementById("popularList"); if(pl&&!pl.children.length) pl.innerHTML=nhPopFrame(""); }catch(e){}
+  try{ var s=nsGet(); NS.school=s; if(s&&!NS.card){ var c=JSON.parse(localStorage.getItem("doit_ns_card")||"null"), k=s.code+"|"+nsYmd(); if(c&&c.k===k&&c.c){ NS.card=c.c; NS.cardFor=k; NS.cardAt=0; } } nsPaint(); nsLoad(false); }catch(e){}
+  try{ loadTodaySchedule(); }catch(e){} try{ hbnLoad(); }catch(e){} try{ loadPopular(); }catch(e){}
+});
 </script>
 </body>
 </html>
