@@ -58,6 +58,19 @@ md='| # | 항목 | 결과 | 상태 |\n|---|---|---|---|\n'+'\n'.join(f'| {a} | {
 open(os.environ.get('GITHUB_STEP_SUMMARY','/dev/stdout'),'a').write('## #97 앱 자동 갱신 시험(Android)\n'+md)
 for a,b,c,d in R: print(f"::notice title=cdu-android-{a}::{'PASS' if c else 'FAIL'} {b} | {json.dumps(d,ensure_ascii=False)[:900]}")
 PY
+# ---- 5번방 #165: R8(난독화)을 켠 릴리스 판 — 홈·MY 탭·광고·자동 업데이트가 깨지지 않는지 ----
+REL=android/app/build/outputs/apk/release/app-release.apk
+if [ -f "$REL" ]; then
+  adb uninstall $P >/dev/null 2>&1; adb install -r "$REL" 2>&1 | tail -1 > smoke/r8_installed.txt; adb logcat -c
+  r8(){ adb shell am force-stop $P; adb shell am start -n $A $2 >/dev/null 2>&1; sleep $3; adb exec-out screencap -p > smoke/r8_$1.png 2>/dev/null; adb pull /sdcard/Android/data/$P/files/smoke_$4.json smoke/r8_$1.json >/dev/null 2>&1 || true; adb shell rm -f /sdcard/Android/data/$P/files/smoke_$4.json >/dev/null 2>&1; }
+  r8 cold "--es smokeTab home" 40 home
+  r8 home "--es smokeTab home" 36 home
+  r8 my "--es smokeTab my" 36 my
+  r8 ads "--es smokeTab score --es smokeAction adsSmoke" 48 score; [ -f smoke/r8_ads.json ] || adb pull /sdcard/Android/data/$P/files/smoke_ads.json smoke/r8_ads.json >/dev/null 2>&1
+  adb logcat -d 2>/dev/null | grep -E "FATAL EXCEPTION|AndroidRuntime: .*campusdoit|NoSuchMethod|ClassNotFound|NoClassDefFound" | head -20 > smoke/r8_fatal.txt
+  adb logcat -d 2>/dev/null | grep -E "CDUADS|CDUMARK|CDU|AppUpdate|Capacitor/Plugin" | tail -25 > smoke/r8_log.txt
+  adb shell am force-stop $P
+fi
 ls -la smoke
 adb shell ls -la /sdcard/Android/data/$P/files 2>/dev/null > smoke/_filesdir.txt || true
 adb logcat -d 2>/dev/null | grep -iE " Ads|Ads:|DynamiteModule|GmsCore|CDUADS|CDUSMOKE|FATAL|AndroidRuntime|campusdoit|MaterialComponents|BottomNavigation|NoClassDef|ClassNotFound|RuntimeException|InflateException|Capacitor|chromium" | tail -90 > smoke/logcat.txt || true

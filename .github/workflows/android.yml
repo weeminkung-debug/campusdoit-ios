@@ -169,6 +169,13 @@ jobs:
           G
             echo "signing configured"
           else echo "no keystore secrets — unsigned/debug only"; fi
+          # 5번방 #165: 릴리스 빌드에 R8(코드 줄이기·난독화) 켬 — Play 알림 'DEX 코드 최적화 기준점 미만(난독화 0%)'. 지킬 규칙 = native/android/proguard-rules.pro
+          cp native/android/proguard-rules.pro android/app/proguard-rules.pro
+          cat >> android/app/build.gradle <<'G'
+          android {
+              buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro' } }
+          }
+          G
           V=$(node -p "require('./package.json').version"); VC=$(date +%y%m%d%H)
           sed -i -E "s/versionName( =)? \"[^\"]*\"/versionName \"$V\"/; s/versionCode( =)? [0-9]+/versionCode $VC/" android/app/build.gradle
           grep -n "targetSdk\|compileSdk\|minSdk" android/variables.gradle
@@ -186,6 +193,13 @@ jobs:
             exit $rc
           fi
           ls app/build/outputs/apk/debug/
+          # 5번방 #165: R8을 켠 릴리스 APK도 만들어 에뮬레이터에서 띄워 봄(스모크는 디버그 판이라 R8이 안 걸림)
+          if [ "${{ steps.ks.outputs.ready }}" = "1" ]; then
+            ./gradlew assembleRelease --no-daemon --stacktrace > /tmp/gr8.log 2>&1 || { tail -c 3500 /tmp/gr8.log | sed 's/%/%25/g' | awk 'BEGIN{printf "::error title=assembleRelease-fail::"} {printf "%s%%0A",$0} END{print ""}'; grep -iE "Missing class|R8:|what went wrong|error:" /tmp/gr8.log | head -30; exit 1; }
+            ls -la app/build/outputs/apk/release/ app/build/outputs/mapping/release/ 2>/dev/null | head -12
+            DBG=$(stat -c %s app/build/outputs/apk/debug/app-debug.apk); REL=$(stat -c %s app/build/outputs/apk/release/app-release.apk)
+            echo "::notice title=R8-size::debug_apk=$DBG release_apk(R8)=$REL mapping_lines=$(wc -l < app/build/outputs/mapping/release/mapping.txt 2>/dev/null || echo 0)"
+          fi
       - name: Enable KVM (emulator HW accel — boot 안정화)
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -247,6 +261,20 @@ jobs:
           item(7,'사진 찍기 → 카메라 앱 뜸', ('camera' in tl) and ('campusdoit' not in tl), ct.strip()[:400])
           try: _ads_log=open('smoke/ads_log.txt').read()[-3000:]
           except Exception: _ads_log=''
+          # 5번방 #165: R8 걸린 릴리스 판(있을 때만)
+          if os.path.exists('smoke/r8_home.json') or os.path.exists('smoke/r8_installed.txt'):
+              def J8(k):
+                  try: return json.load(open(f'smoke/r8_{k}.json'))
+                  except Exception: return {}
+              rh=J8('home'); item(8,'R8 릴리스 판: 홈·네이티브 탭바·웹 다리', rh.get('tabVisible')==True and rh.get('native')==True and rh.get('view')=='homeView', f"view={rh.get('view')} tabVisible={rh.get('tabVisible')} native={rh.get('native')} err={rh.get('err')}")
+              rm=J8('my'); item(9,'R8 릴리스 판: MY 탭 → 로그인 화면(탭 누르기·화면 이동)', rm.get('view') in ('loginView','myView'), f"view={rm.get('view')}")
+              try: r8f=open('smoke/r8_fatal.txt').read().strip()
+              except Exception: r8f='(기록 없음)'
+              item(10,'R8 릴리스 판: 앱 죽음(FATAL) 없음', r8f=='', r8f[:500] or '0줄')
+              ra=J8('ads'); _ra=(ra.get('ads') or {}) if isinstance(ra,dict) else {}
+              try: r8l=open('smoke/r8_log.txt').read()[-1500:]
+              except Exception: r8l=''
+              print("::notice title=r8-ads-update::"+("ads="+json.dumps(_ra,ensure_ascii=False)[:600]+" | log: "+r8l).replace("%","%25").replace("\r","").replace("\n","%0A")[:3800])
           ok=all(r[2] for r in R)
           def _ann(t,x): print("::notice title="+t+"::"+str(x).replace("%","%25").replace("\r","").replace("\n","%0A")[:3800])
           for i in range(0,len(R),8): _ann(f"smoke-{R[i][0]}-{R[min(i+7,len(R)-1)][0]}", "\n".join(f'{n} {"PASS" if o else "FAIL"} {nm} | {d}' for n,nm,o,d in R[i:i+8]))
@@ -282,3 +310,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ github.event.inputs.upload == 'true' && steps.ks.outputs.ready == '1' }}
         with: { name: app-release-aab, path: android/app/build/outputs/bundle/release/*.aab }
+      - uses: actions/upload-artifact@v4
+        if: ${{ github.event.inputs.upload == 'true' && steps.ks.outputs.ready == '1' }}
+        continue-on-error: true
+        with: { name: r8-mapping, path: android/app/build/outputs/mapping/release/mapping.txt }
