@@ -210,6 +210,10 @@ jobs:
             tail -c 3500 "$f" | sed 's/%/%25/g' | awk -v t="$f" 'BEGIN{printf "::notice title=%s::",t} {printf "%s%%0A",$0} END{print ""}'
           done
           ls -la smoke || true
+      - name: Status bar color (5번방 #138 — 상태 표시줄 자리 색 기록)
+        if: always()
+        continue-on-error: true
+        run: python3 tools/strip_color.py android smoke/01_home.png smoke/02_score_gate.png smoke/03_my.png
       - name: Judge
         if: always()
         continue-on-error: true

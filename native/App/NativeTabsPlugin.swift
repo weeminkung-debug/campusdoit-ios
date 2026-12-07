@@ -12,6 +12,7 @@ public class NativeTabsPlugin: CAPPlugin, CAPBridgedPlugin, UITabBarDelegate {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "setActive", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setTabs", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setStatusBg", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "isAvailable", returnType: CAPPluginReturnPromise)
     ]
     private let tabBar = UITabBar()
@@ -51,6 +52,7 @@ public class NativeTabsPlugin: CAPPlugin, CAPBridgedPlugin, UITabBarDelegate {
 
     private func installTabBar(vc: UIViewController, host: UIView) {
         installed = true
+        paintStatusBg(UIColor(red: 0xE6/255.0, green: 0xDF/255.0, blue: 1, alpha: 1))   // 웹이 색을 알려 주기 전 = 화면 바탕 맨 위 색
         tabBar.delegate = self
         applyTabs(selectKey: "home")
 
@@ -261,5 +263,20 @@ public class NativeTabsPlugin: CAPPlugin, CAPBridgedPlugin, UITabBarDelegate {
     }
     @objc func isAvailable(_ call: CAPPluginCall) {
         call.resolve(["available": installed])
+    }
+
+    // 5번방 #138 ②: 상태 표시줄 자리 색 — contentInset automatic 이라 웹 내용이 상태 표시줄 아래에서 시작하고 그 위는 웹뷰 바탕(흰색)이 보였음.
+    // 웹이 알려 주는 '지금 화면 맨 위 색'으로 웹뷰·스크롤 바탕·창 바탕을 칠함
+    private func paintStatusBg(_ c: UIColor) {
+        guard let wv = bridge?.webView else { return }
+        wv.backgroundColor = c
+        wv.scrollView.backgroundColor = c
+        if #available(iOS 15.0, *) { wv.underPageBackgroundColor = c }
+        wv.window?.backgroundColor = c
+    }
+    @objc func setStatusBg(_ call: CAPPluginCall) {
+        guard let c = NativeTabsPlugin.hex(call.getString("color")) else { call.reject("color"); return }
+        DispatchQueue.main.async { [weak self] in self?.paintStatusBg(c) }
+        call.resolve()
     }
 }

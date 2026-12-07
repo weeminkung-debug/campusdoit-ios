@@ -195,6 +195,10 @@ jobs:
           sudo pfctl -d || true
           # 상태 JSON 수집
           DATA=$(xcrun simctl get_app_container "$UDID" $B data); cp "$DATA"/Documents/smoke_*.json smoke/ 2>/dev/null || true; ls smoke
+      - name: Status bar color (5번방 #138 — 상태 표시줄 자리 색 기록)
+        if: always()
+        continue-on-error: true
+        run: python3 tools/strip_color.py ios smoke/01_home_15s.png smoke/02_light_my.png smoke/04_login_gate.png smoke/02_light_sched.png
       - name: CDU update smoke (#97 — 정상 1 + 실패 3)
         if: always()
         run: |

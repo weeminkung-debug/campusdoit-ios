@@ -53,6 +53,7 @@ class NativeTabsPlugin : Plugin() {
         val lp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)); lp.gravity = Gravity.BOTTOM
         v.visibility = android.view.View.INVISIBLE
         root.addView(v, lp)
+        paintStatusBg(0)   // 웹이 색을 알려 주기 전 = 화면 바탕 맨 위 색
         pollDom(0)
     }
     private fun pollDom(n: Int) {
@@ -129,6 +130,27 @@ class NativeTabsPlugin : Plugin() {
     private fun select(key: String) { bridge?.webView?.evaluateJavascript("window.__nativeTab && window.__nativeTab('$key')", null) }
     @PluginMethod fun setActive(call: PluginCall) { val k0 = call.getString("key") ?: ""; val k = alias[k0] ?: k0; val i = keys.indexOf(k); h.post { val n = nav; if (i >= 0 && n != null && n.selectedItemId != i) { programmatic = true; try { n.selectedItemId = i } finally { programmatic = false } } }; call.resolve() }
     @PluginMethod fun isAvailable(call: PluginCall) { call.resolve(JSObject().put("available", true)) }
+
+    // 5번방 #138 ②: 상태 표시줄 자리 색 — SystemBars(css)가 웹뷰를 막대 높이만큼 안으로 넣어 그 자리가 창 바탕(흰색)으로 보였음.
+    // 창 맨 위에 막대 높이만큼의 칸을 덧대고, 웹이 알려 주는 '지금 화면 맨 위 색'으로 칠함(아래쪽 탐색 막대 자리는 흰색 그대로)
+    private var sbView: android.view.View? = null
+    private var sbColor = Color.parseColor("#E6DFFF")
+    private fun paintStatusBg(tries: Int) {
+        try {
+            val act = activity ?: return
+            val decor = act.window.decorView as? ViewGroup ?: return
+            var v = sbView
+            if (v == null) { v = android.view.View(act); sbView = v; decor.addView(v, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, Gravity.TOP)) }
+            val top = androidx.core.view.ViewCompat.getRootWindowInsets(decor)?.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars())?.top ?: 0
+            val lp = v.layoutParams; if (lp.height != top) { lp.height = top; v.layoutParams = lp }
+            v.setBackgroundColor(sbColor)
+            if (top == 0 && tries < 20) h.postDelayed({ paintStatusBg(tries + 1) }, 300)   // 막대 높이를 아직 못 받았으면 다시
+        } catch (e: Throwable) {}
+    }
+    @PluginMethod fun setStatusBg(call: PluginCall) {
+        val c = hex(call.getString("color")); if (c == null) { call.reject("color"); return }
+        sbColor = c; h.post { paintStatusBg(0) }; call.resolve()
+    }
 
     // 5번방 #136: 고정 시각 대신 '화면 준비됨'을 기다린 뒤 시험(느린 에뮬에서 2.5초에 탭을 눌러 놓쳐 MY=homeView, 9초에 화면이 덜 떠 기록이 비던 문제)
     private fun waitReady(n: Int, cb: () -> Unit) {
