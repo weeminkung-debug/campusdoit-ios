@@ -271,6 +271,8 @@ jobs:
               try: r8f=open('smoke/r8_fatal.txt').read().strip()
               except Exception: r8f='(기록 없음)'
               item(10,'R8 릴리스 판: 앱 죽음(FATAL) 없음', r8f=='', r8f[:500] or '0줄')
+              pl=rh.get('pl') or {}; _g=lambda k: pl.get(k) if isinstance(pl.get(k),dict) else {}
+              item(11,'R8 릴리스 판: 자동 업데이트·로컬 알림·앱 정보 플러그인이 웹에서 불림', ('ver' in _g('update')) and ('display' in _g('notif')) and ('version' in _g('app')) and pl.get('setStatusBg')=='function', json.dumps(pl,ensure_ascii=False)[:500])
               ra=J8('ads'); _ra=(ra.get('ads') or {}) if isinstance(ra,dict) else {}
               try: r8l=open('smoke/r8_log.txt').read()[-1500:]
               except Exception: r8l=''
