@@ -125,7 +125,10 @@ jobs:
           p='android/app/src/main/AndroidManifest.xml'; s=open(p).read(); appid=sys.argv[1]
           if 'APPLICATION_ID' not in s:
               s=re.sub(r'(<application[^>]*>)',r'\1\n        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="'+appid+'"/>',s,count=1)
-          if 'AD_ID' not in s: s=s.replace('<uses-permission android:name="android.permission.INTERNET" />','<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="com.google.android.gms.permission.AD_ID" />',1)
+          # 5번방 #120: AD_ID 권한 — INTERNET 줄 꼴과 상관없이 <application 앞에 꼭 넣음(못 넣으면 빌드 실패)
+          if 'com.google.android.gms.permission.AD_ID' not in s: s=s.replace('<application','<uses-permission android:name="com.google.android.gms.permission.AD_ID" />\n    <application',1)
+          assert 'com.google.android.gms.permission.AD_ID' in s, 'AD_ID permission not injected'
+          print('AD_ID in source manifest:', s.count('com.google.android.gms.permission.AD_ID'))
           if 'networkSecurityConfig' not in s: s=s.replace('<application','<application\n        android:networkSecurityConfig="@xml/network_security_config"',1)
           # 5번방 #136: Android 11+ 패키지 가시성 — 카메라 앱을 찾으려면 <queries> 필요(없으면 Capacitor가 사진 고르기 창으로 넘어감)
           if 'android.media.action.IMAGE_CAPTURE' not in s: s=s.replace('<application','<queries>\n        <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>\n    </queries>\n    <application',1)
@@ -264,6 +267,14 @@ jobs:
             exit $rc
           fi
           ls app/build/outputs/bundle/release/
+          # 5번방 #120: 올릴 .aab 안 매니페스트에 AD_ID 권한이 있는지 확인(없으면 실패)
+          AAB=$(ls app/build/outputs/bundle/release/*.aab | head -1)
+          N=$(unzip -p "$AAB" base/manifest/AndroidManifest.xml | grep -a -c "com.google.android.gms.permission.AD_ID" || true)
+          MM=$(grep -rl "com.google.android.gms.permission.AD_ID" app/build/intermediates/merged_manifests/release 2>/dev/null | head -1)
+          RM=$(grep -rh "AD_ID" app/build/intermediates/merged_manifests/release 2>/dev/null | head -2 | tr -d '\n')
+          echo "AD_ID check: aab_manifest_hits=$N merged_manifest=${MM:-none} line=${RM:-none}"
+          echo "::notice title=AD_ID::aab_manifest_hits=$N merged=${MM:-none} line=${RM:-none}"
+          if [ "$N" = "0" ] || echo "$RM" | grep -q 'tools:node="remove"'; then echo "::error title=AD_ID-missing::AD_ID permission not in release bundle manifest"; exit 1; fi
       - uses: actions/upload-artifact@v4
         if: ${{ github.event.inputs.upload == 'true' && steps.ks.outputs.ready == '1' }}
         with: { name: app-release-aab, path: android/app/build/outputs/bundle/release/*.aab }
